@@ -146,7 +146,7 @@ func (c *Client) GetBundle(ctx context.Context, source Source) (string, bundlev2
 	resp, err := c.rpcClient.GetBundle(ctx, connect.NewRequest(&bundlev2.GetBundleRequest{
 		PdpId:      c.PDPIdentifier,
 		Source:     source.ToProto(),
-		BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE.Enum(),
+		BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
 	}))
 	if err != nil {
 		log.Error(err, "GetBundle RPC failed")
@@ -396,7 +396,7 @@ func (c *Client) watchStreamSend(stream *connect.BidiStreamForClient[bundlev2.Wa
 			Msg: &bundlev2.WatchBundleRequest_Start_{
 				Start: &bundlev2.WatchBundleRequest_Start{
 					Source:     wh.Source.ToProto(),
-					BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE.Enum(),
+					BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
 				},
 			},
 		}); err != nil {
@@ -412,7 +412,7 @@ func (c *Client) watchStreamSend(stream *connect.BidiStreamForClient[bundlev2.Wa
 					Heartbeat: &bundlev2.WatchBundleRequest_Heartbeat{
 						Timestamp:      timestamppb.Now(),
 						ActiveBundleId: activeBundleID,
-						BundleType:     bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE.Enum(),
+						BundleType:     bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
 					},
 				},
 			}); err != nil {

@@ -31,8 +31,9 @@ type BundleType int32
 
 const (
 	BundleType_BUNDLE_TYPE_UNSPECIFIED BundleType = 0
-	BundleType_BUNDLE_TYPE_LEGACY      BundleType = 1
-	BundleType_BUNDLE_TYPE_RULE_TABLE  BundleType = 2
+	// Deprecated: Marked as deprecated in cerbos/cloud/bundle/v2/bundle.proto.
+	BundleType_BUNDLE_TYPE_LEGACY     BundleType = 1
+	BundleType_BUNDLE_TYPE_RULE_TABLE BundleType = 2
 )
 
 // Enum value maps for BundleType.
@@ -166,7 +167,7 @@ type BundleInfo struct {
 	OutputHash    []byte                 `protobuf:"bytes,3,opt,name=output_hash,json=outputHash,proto3" json:"output_hash,omitempty"`
 	EncryptionKey []byte                 `protobuf:"bytes,4,opt,name=encryption_key,json=encryptionKey,proto3" json:"encryption_key,omitempty"`
 	Segments      []*BundleInfo_Segment  `protobuf:"bytes,5,rep,name=segments,proto3" json:"segments,omitempty"`
-	BundleType    *BundleType            `protobuf:"varint,6,opt,name=bundle_type,json=bundleType,proto3,enum=cerbos.cloud.bundle.v2.BundleType,oneof" json:"bundle_type,omitempty"`
+	BundleType    BundleType             `protobuf:"varint,6,opt,name=bundle_type,json=bundleType,proto3,enum=cerbos.cloud.bundle.v2.BundleType" json:"bundle_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -237,8 +238,8 @@ func (x *BundleInfo) GetSegments() []*BundleInfo_Segment {
 }
 
 func (x *BundleInfo) GetBundleType() BundleType {
-	if x != nil && x.BundleType != nil {
-		return *x.BundleType
+	if x != nil {
+		return x.BundleType
 	}
 	return BundleType_BUNDLE_TYPE_UNSPECIFIED
 }
@@ -367,7 +368,7 @@ type GetBundleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PdpId         *v1.Identifier         `protobuf:"bytes,1,opt,name=pdp_id,json=pdpId,proto3" json:"pdp_id,omitempty"`
 	Source        *Source                `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
-	BundleType    *BundleType            `protobuf:"varint,3,opt,name=bundle_type,json=bundleType,proto3,enum=cerbos.cloud.bundle.v2.BundleType,oneof" json:"bundle_type,omitempty"`
+	BundleType    BundleType             `protobuf:"varint,3,opt,name=bundle_type,json=bundleType,proto3,enum=cerbos.cloud.bundle.v2.BundleType" json:"bundle_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -417,8 +418,8 @@ func (x *GetBundleRequest) GetSource() *Source {
 }
 
 func (x *GetBundleRequest) GetBundleType() BundleType {
-	if x != nil && x.BundleType != nil {
-		return *x.BundleType
+	if x != nil {
+		return x.BundleType
 	}
 	return BundleType_BUNDLE_TYPE_UNSPECIFIED
 }
@@ -718,7 +719,7 @@ func (x *BundleInfo_Segment) GetDownloadUrls() []string {
 type WatchBundleRequest_Start struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Source        *Source                `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
-	BundleType    *BundleType            `protobuf:"varint,2,opt,name=bundle_type,json=bundleType,proto3,enum=cerbos.cloud.bundle.v2.BundleType,oneof" json:"bundle_type,omitempty"`
+	BundleType    BundleType             `protobuf:"varint,2,opt,name=bundle_type,json=bundleType,proto3,enum=cerbos.cloud.bundle.v2.BundleType" json:"bundle_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -761,8 +762,8 @@ func (x *WatchBundleRequest_Start) GetSource() *Source {
 }
 
 func (x *WatchBundleRequest_Start) GetBundleType() BundleType {
-	if x != nil && x.BundleType != nil {
-		return *x.BundleType
+	if x != nil {
+		return x.BundleType
 	}
 	return BundleType_BUNDLE_TYPE_UNSPECIFIED
 }
@@ -771,7 +772,7 @@ type WatchBundleRequest_Heartbeat struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Timestamp      *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
 	ActiveBundleId string                 `protobuf:"bytes,2,opt,name=active_bundle_id,json=activeBundleId,proto3" json:"active_bundle_id,omitempty"`
-	BundleType     *BundleType            `protobuf:"varint,3,opt,name=bundle_type,json=bundleType,proto3,enum=cerbos.cloud.bundle.v2.BundleType,oneof" json:"bundle_type,omitempty"`
+	BundleType     BundleType             `protobuf:"varint,3,opt,name=bundle_type,json=bundleType,proto3,enum=cerbos.cloud.bundle.v2.BundleType" json:"bundle_type,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -821,8 +822,8 @@ func (x *WatchBundleRequest_Heartbeat) GetActiveBundleId() string {
 }
 
 func (x *WatchBundleRequest_Heartbeat) GetBundleType() BundleType {
-	if x != nil && x.BundleType != nil {
-		return *x.BundleType
+	if x != nil {
+		return x.BundleType
 	}
 	return BundleType_BUNDLE_TYPE_UNSPECIFIED
 }
@@ -923,7 +924,7 @@ const file_cerbos_cloud_bundle_v2_bundle_proto_rawDesc = "" +
 	"\x06Source\x12/\n" +
 	"\rdeployment_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x98\x01\fH\x00R\fdeploymentId\x12/\n" +
 	"\rplayground_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x98\x01\fH\x00R\fplaygroundIdB\x0f\n" +
-	"\x06source\x12\x05\xbaH\x02\b\x01\"\x8d\x04\n" +
+	"\x06source\x12\x05\xbaH\x02\b\x01\"\xf6\x03\n" +
 	"\n" +
 	"BundleInfo\x12>\n" +
 	"\x06source\x18\x01 \x01(\v2\x1e.cerbos.cloud.bundle.v2.SourceB\x06\xbaH\x03\xc8\x01\x01R\x06source\x12&\n" +
@@ -932,17 +933,15 @@ const file_cerbos_cloud_bundle_v2_bundle_proto_rawDesc = "" +
 	"\voutput_hash\x18\x03 \x01(\fB\a\xbaH\x04z\x02h R\n" +
 	"outputHash\x12%\n" +
 	"\x0eencryption_key\x18\x04 \x01(\fR\rencryptionKey\x12P\n" +
-	"\bsegments\x18\x05 \x03(\v2*.cerbos.cloud.bundle.v2.BundleInfo.SegmentB\b\xbaH\x05\x92\x01\x02\b\x01R\bsegments\x12T\n" +
-	"\vbundle_type\x18\x06 \x01(\x0e2\".cerbos.cloud.bundle.v2.BundleTypeB\n" +
-	"\xbaH\a\x82\x01\x04\x18\x01\x18\x02H\x00R\n" +
-	"bundleType\x88\x01\x01\x1a\x8d\x01\n" +
+	"\bsegments\x18\x05 \x03(\v2*.cerbos.cloud.bundle.v2.BundleInfo.SegmentB\b\xbaH\x05\x92\x01\x02\b\x01R\bsegments\x12M\n" +
+	"\vbundle_type\x18\x06 \x01(\x0e2\".cerbos.cloud.bundle.v2.BundleTypeB\b\xbaH\x05\x82\x01\x02\b\x02R\n" +
+	"bundleType\x1a\x8d\x01\n" +
 	"\aSegment\x12&\n" +
 	"\n" +
 	"segment_id\x18\x01 \x01(\rB\a\xbaH\x04*\x02 \x00R\tsegmentId\x12#\n" +
 	"\bchecksum\x18\x02 \x01(\fB\a\xbaH\x04z\x02h R\bchecksum\x125\n" +
 	"\rdownload_urls\x18\x03 \x03(\tB\x10\xbaH\r\x92\x01\n" +
-	"\b\x01\x18\x01\"\x04r\x02\x10\x01R\fdownloadUrlsB\x0e\n" +
-	"\f_bundle_type\"E\n" +
+	"\b\x01\x18\x01\"\x04r\x02\x10\x01R\fdownloadUrls\"E\n" +
 	"\x04Meta\x12%\n" +
 	"\tbundle_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x98\x01\x10R\bbundleId\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\"\x8d\x02\n" +
@@ -954,35 +953,29 @@ const file_cerbos_cloud_bundle_v2_bundle_proto_rawDesc = "" +
 	"\x04meta\x18\x04 \x01(\v2\x1c.cerbos.cloud.bundle.v2.MetaR\x04meta\x1a>\n" +
 	"\x10PolicyIndexEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xf8\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xe1\x01\n" +
 	"\x10GetBundleRequest\x12>\n" +
 	"\x06pdp_id\x18\x01 \x01(\v2\x1f.cerbos.cloud.pdp.v1.IdentifierB\x06\xbaH\x03\xc8\x01\x01R\x05pdpId\x12>\n" +
-	"\x06source\x18\x02 \x01(\v2\x1e.cerbos.cloud.bundle.v2.SourceB\x06\xbaH\x03\xc8\x01\x01R\x06source\x12T\n" +
-	"\vbundle_type\x18\x03 \x01(\x0e2\".cerbos.cloud.bundle.v2.BundleTypeB\n" +
-	"\xbaH\a\x82\x01\x04\x18\x01\x18\x02H\x00R\n" +
-	"bundleType\x88\x01\x01B\x0e\n" +
-	"\f_bundle_type\"`\n" +
+	"\x06source\x18\x02 \x01(\v2\x1e.cerbos.cloud.bundle.v2.SourceB\x06\xbaH\x03\xc8\x01\x01R\x06source\x12M\n" +
+	"\vbundle_type\x18\x03 \x01(\x0e2\".cerbos.cloud.bundle.v2.BundleTypeB\b\xbaH\x05\x82\x01\x02\b\x02R\n" +
+	"bundleType\"`\n" +
 	"\x11GetBundleResponse\x12K\n" +
 	"\vbundle_info\x18\x01 \x01(\v2\".cerbos.cloud.bundle.v2.BundleInfoB\x06\xbaH\x03\xc8\x01\x01R\n" +
-	"bundleInfo\"\x9c\x05\n" +
+	"bundleInfo\"\xee\x04\n" +
 	"\x12WatchBundleRequest\x12>\n" +
 	"\x06pdp_id\x18\x01 \x01(\v2\x1f.cerbos.cloud.pdp.v1.IdentifierB\x06\xbaH\x03\xc8\x01\x01R\x05pdpId\x12H\n" +
 	"\x05start\x18\x02 \x01(\v20.cerbos.cloud.bundle.v2.WatchBundleRequest.StartH\x00R\x05start\x12T\n" +
-	"\theartbeat\x18\x03 \x01(\v24.cerbos.cloud.bundle.v2.WatchBundleRequest.HeartbeatH\x00R\theartbeat\x1a\xad\x01\n" +
+	"\theartbeat\x18\x03 \x01(\v24.cerbos.cloud.bundle.v2.WatchBundleRequest.HeartbeatH\x00R\theartbeat\x1a\x96\x01\n" +
 	"\x05Start\x12>\n" +
-	"\x06source\x18\x01 \x01(\v2\x1e.cerbos.cloud.bundle.v2.SourceB\x06\xbaH\x03\xc8\x01\x01R\x06source\x12T\n" +
-	"\vbundle_type\x18\x02 \x01(\x0e2\".cerbos.cloud.bundle.v2.BundleTypeB\n" +
-	"\xbaH\a\x82\x01\x04\x18\x01\x18\x02H\x00R\n" +
-	"bundleType\x88\x01\x01B\x0e\n" +
-	"\f_bundle_type\x1a\xee\x01\n" +
+	"\x06source\x18\x01 \x01(\v2\x1e.cerbos.cloud.bundle.v2.SourceB\x06\xbaH\x03\xc8\x01\x01R\x06source\x12M\n" +
+	"\vbundle_type\x18\x02 \x01(\x0e2\".cerbos.cloud.bundle.v2.BundleTypeB\b\xbaH\x05\x82\x01\x02\b\x02R\n" +
+	"bundleType\x1a\xd7\x01\n" +
 	"\tHeartbeat\x12G\n" +
 	"\ttimestamp\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampB\r\xbaH\n" +
 	"\xc8\x01\x01\xb2\x01\x04J\x02\b<R\ttimestamp\x122\n" +
-	"\x10active_bundle_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x98\x01\x10R\x0eactiveBundleId\x12T\n" +
-	"\vbundle_type\x18\x03 \x01(\x0e2\".cerbos.cloud.bundle.v2.BundleTypeB\n" +
-	"\xbaH\a\x82\x01\x04\x18\x01\x18\x02H\x00R\n" +
-	"bundleType\x88\x01\x01B\x0e\n" +
-	"\f_bundle_typeB\x05\n" +
+	"\x10active_bundle_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x98\x01\x10R\x0eactiveBundleId\x12M\n" +
+	"\vbundle_type\x18\x03 \x01(\x0e2\".cerbos.cloud.bundle.v2.BundleTypeB\b\xbaH\x05\x82\x01\x02\b\x02R\n" +
+	"bundleTypeB\x05\n" +
 	"\x03msg\"\x94\x03\n" +
 	"\x13WatchBundleResponse\x12I\n" +
 	"\rbundle_update\x18\x01 \x01(\v2\".cerbos.cloud.bundle.v2.BundleInfoH\x00R\fbundleUpdate\x12U\n" +
@@ -992,11 +985,11 @@ const file_cerbos_cloud_bundle_v2_bundle_proto_rawDesc = "" +
 	"\abackoff\x18\x01 \x01(\v2\x19.google.protobuf.DurationR\abackoff\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x1a\x0f\n" +
 	"\rBundleRemovedB\f\n" +
-	"\x03msg\x12\x05\xbaH\x02\b\x01*]\n" +
+	"\x03msg\x12\x05\xbaH\x02\b\x01*a\n" +
 	"\n" +
 	"BundleType\x12\x1b\n" +
-	"\x17BUNDLE_TYPE_UNSPECIFIED\x10\x00\x12\x16\n" +
-	"\x12BUNDLE_TYPE_LEGACY\x10\x01\x12\x1a\n" +
+	"\x17BUNDLE_TYPE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x12BUNDLE_TYPE_LEGACY\x10\x01\x1a\x02\b\x01\x12\x1a\n" +
 	"\x16BUNDLE_TYPE_RULE_TABLE\x10\x022\xfd\x01\n" +
 	"\x13CerbosBundleService\x12b\n" +
 	"\tGetBundle\x12(.cerbos.cloud.bundle.v2.GetBundleRequest\x1a).cerbos.cloud.bundle.v2.GetBundleResponse\"\x00\x12l\n" +
@@ -1078,8 +1071,6 @@ func file_cerbos_cloud_bundle_v2_bundle_proto_init() {
 		(*Source_DeploymentId)(nil),
 		(*Source_PlaygroundId)(nil),
 	}
-	file_cerbos_cloud_bundle_v2_bundle_proto_msgTypes[1].OneofWrappers = []any{}
-	file_cerbos_cloud_bundle_v2_bundle_proto_msgTypes[4].OneofWrappers = []any{}
 	file_cerbos_cloud_bundle_v2_bundle_proto_msgTypes[6].OneofWrappers = []any{
 		(*WatchBundleRequest_Start_)(nil),
 		(*WatchBundleRequest_Heartbeat_)(nil),
@@ -1089,8 +1080,6 @@ func file_cerbos_cloud_bundle_v2_bundle_proto_init() {
 		(*WatchBundleResponse_Reconnect_)(nil),
 		(*WatchBundleResponse_BundleRemoved_)(nil),
 	}
-	file_cerbos_cloud_bundle_v2_bundle_proto_msgTypes[10].OneofWrappers = []any{}
-	file_cerbos_cloud_bundle_v2_bundle_proto_msgTypes[11].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
