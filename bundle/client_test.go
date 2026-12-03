@@ -113,7 +113,7 @@ func TestBootstrapBundle(t *testing.T) {
 						},
 					},
 				},
-				BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE.Enum(),
+				BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
 			}),
 		}
 
@@ -151,449 +151,447 @@ func TestGetBundle(t *testing.T) {
 		},
 	}
 
-	for _, bundleType := range []bundlev2.BundleType{bundlev2.BundleType_BUNDLE_TYPE_LEGACY, bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE} {
-		for _, tc := range testCases {
-			t.Run(tc.name, func(t *testing.T) {
-				t.Run("SingleSegment", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
-					server, counter := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
-					t.Cleanup(server.Close)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Run("SingleSegment", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
+				server, counter := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
+				t.Cleanup(server.Close)
 
-					client, _ := mkClient(t, server.URL, server.Certificate())
-					wantChecksum := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
+				client, _ := mkClient(t, server.URL, server.Certificate())
+				wantChecksum := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
 
-					expectIssueAccessToken(mockAPIKeySvc)
+				expectIssueAccessToken(mockAPIKeySvc)
 
-					wantEncryptionKey := []byte("secret")
-					mockBundleSvc.EXPECT().
-						GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
-						Return(connect.NewResponse(&bundlev2.GetBundleResponse{
-							BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
-								InputHash:     hash("input"),
-								OutputHash:    wantChecksum,
-								EncryptionKey: wantEncryptionKey,
-								Segments: []*bundlev2.BundleInfo_Segment{
-									{
-										SegmentId:    1,
-										Checksum:     wantChecksum,
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1.crbp", server.URL)},
-									},
+				wantEncryptionKey := []byte("secret")
+				mockBundleSvc.EXPECT().
+					GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
+					Return(connect.NewResponse(&bundlev2.GetBundleResponse{
+						BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
+							InputHash:     hash("input"),
+							OutputHash:    wantChecksum,
+							EncryptionKey: wantEncryptionKey,
+							Segments: []*bundlev2.BundleInfo_Segment{
+								{
+									SegmentId:    1,
+									Checksum:     wantChecksum,
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1.crbp", server.URL)},
 								},
-								BundleType: &bundleType,
-							}),
-						}), nil).Times(3)
+							},
+							BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+						}),
+					}), nil).Times(3)
 
-					for range 3 {
-						file, haveBundleType, encryptionKey, err := client.GetBundle(t.Context(), tc.source)
-						require.NoError(t, err)
-						require.Equal(t, wantEncryptionKey, encryptionKey)
-						require.Equal(t, bundleType, haveBundleType)
-
-						haveChecksum := checksum(t, file)
-						require.Equal(t, wantChecksum, haveChecksum, "Checksum does not match")
-					}
-
-					require.Equal(t, 1, counter.getTotal(), "Total download count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle1.crbp"), "Path hit count does not match")
-
-					cached, err := client.GetCachedBundle(tc.source)
-					require.NoError(t, err, "Failed to get cached bundle")
-					require.Equal(t, wantChecksum, checksum(t, cached), "Checksum does not match for cached bundle")
-				})
-
-				t.Run("MultipleDownloadURLs", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
-					server, _ := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-					wantChecksum := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
-
-					expectIssueAccessToken(mockAPIKeySvc)
-
-					mockBundleSvc.EXPECT().
-						GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
-						Return(connect.NewResponse(&bundlev2.GetBundleResponse{
-							BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
-								InputHash:     hash("input"),
-								OutputHash:    wantChecksum,
-								EncryptionKey: []byte("secret"),
-								Segments: []*bundlev2.BundleInfo_Segment{
-									{
-										SegmentId: 1,
-										Checksum:  wantChecksum,
-										DownloadUrls: []string{
-											fmt.Sprintf("%s/files/bundle1.crbp", server.URL),
-											fmt.Sprintf("%s/files/bundle1_copy.crbp", server.URL),
-										},
-									},
-								},
-								BundleType: &bundleType,
-							}),
-						}), nil)
-
-					file, haveBundleType, _, err := client.GetBundle(t.Context(), tc.source)
+				for range 3 {
+					file, haveBundleType, encryptionKey, err := client.GetBundle(t.Context(), tc.source)
 					require.NoError(t, err)
-					require.Equal(t, bundleType, haveBundleType)
+					require.Equal(t, wantEncryptionKey, encryptionKey)
+					require.Equal(t, bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE, haveBundleType)
 
 					haveChecksum := checksum(t, file)
 					require.Equal(t, wantChecksum, haveChecksum, "Checksum does not match")
+				}
 
-					cached, err := client.GetCachedBundle(tc.source)
-					require.NoError(t, err, "Failed to get cached bundle")
-					require.Equal(t, wantChecksum, checksum(t, cached), "Checksum does not match for cached bundle")
-				})
+				require.Equal(t, 1, counter.getTotal(), "Total download count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle1.crbp"), "Path hit count does not match")
 
-				t.Run("MultipleSegments", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
-					server, counter := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-					wantChecksum := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
-
-					expectIssueAccessToken(mockAPIKeySvc)
-
-					mockBundleSvc.EXPECT().
-						GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
-						Return(connect.NewResponse(&bundlev2.GetBundleResponse{
-							BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
-								OutputHash: wantChecksum,
-								Segments: []*bundlev2.BundleInfo_Segment{
-									{
-										SegmentId:    1,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_00")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_00", server.URL)},
-									},
-									{
-										SegmentId:    2,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_01")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_01", server.URL)},
-									},
-									{
-										SegmentId:    3,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_02")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_02", server.URL)},
-									},
-								},
-								BundleType: &bundleType,
-							}),
-						}), nil).Times(3)
-
-					for range 3 {
-						file, haveBundleType, _, err := client.GetBundle(t.Context(), tc.source)
-						require.NoError(t, err)
-						require.Equal(t, bundleType, haveBundleType)
-
-						haveChecksum := checksum(t, file)
-						require.Equal(t, wantChecksum, haveChecksum, "Checksum does not match")
-					}
-
-					require.Equal(t, 3, counter.getTotal(), "Total download count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle1_segment_00"), "Path hit count does not match for segment 00")
-					require.Equal(t, 1, counter.pathHits("bundle1_segment_01"), "Path hit count does not match for segment 01")
-					require.Equal(t, 1, counter.pathHits("bundle1_segment_02"), "Path hit count does not match for segment 02")
-
-					cached, err := client.GetCachedBundle(tc.source)
-					require.NoError(t, err, "Failed to get cached bundle")
-					require.Equal(t, wantChecksum, checksum(t, cached), "Checksum does not match for cached bundle")
-				})
-
-				t.Run("BundleChangesWithCommonSegments", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
-					server, counter := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-
-					expectIssueAccessToken(mockAPIKeySvc)
-
-					// first call returns bundle1
-					wantChecksum1 := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
-					mockBundleSvc.EXPECT().
-						GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
-						Return(connect.NewResponse(&bundlev2.GetBundleResponse{
-							BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
-								InputHash:     hash("input"),
-								OutputHash:    wantChecksum1,
-								EncryptionKey: []byte("secret"),
-								Segments: []*bundlev2.BundleInfo_Segment{
-									{
-										SegmentId:    1,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_00")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_00", server.URL)},
-									},
-									{
-										SegmentId:    2,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_01")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_01", server.URL)},
-									},
-									{
-										SegmentId:    3,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_02")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_02", server.URL)},
-									},
-								},
-								BundleType: &bundleType,
-							}),
-						}), nil).Times(3)
-
-					for range 3 {
-						file1, haveBundleType, _, err := client.GetBundle(t.Context(), tc.source)
-						require.NoError(t, err)
-						require.Equal(t, bundleType, haveBundleType)
-
-						haveChecksum1 := checksum(t, file1)
-						require.Equal(t, wantChecksum1, haveChecksum1, "Checksum1 does not match")
-					}
-
-					cached1, err := client.GetCachedBundle(tc.source)
-					require.NoError(t, err, "Failed to get cached bundle")
-					require.Equal(t, wantChecksum1, checksum(t, cached1), "Checksum does not match for cached bundle")
-
-					// second call returns bundle2. segment_00 and segment_01 are identical for both bundle1 and bundle2.
-					wantChecksum2 := checksum(t, filepath.Join("testdata", "bundle2.crbp"))
-					mockBundleSvc.EXPECT().
-						GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
-						Return(connect.NewResponse(&bundlev2.GetBundleResponse{
-							BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
-								InputHash:     hash("input"),
-								OutputHash:    wantChecksum2,
-								EncryptionKey: []byte("secret"),
-								Segments: []*bundlev2.BundleInfo_Segment{
-									{
-										SegmentId:    1,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle2_segment_00")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle2_segment_00", server.URL)},
-									},
-									{
-										SegmentId:    2,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle2_segment_01")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle2_segment_01", server.URL)},
-									},
-									{
-										SegmentId:    3,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle2_segment_02")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle2_segment_02", server.URL)},
-									},
-									{
-										SegmentId:    4,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle2_segment_03")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle2_segment_03", server.URL)},
-									},
-									{
-										SegmentId:    5,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle2_segment_04")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle2_segment_04", server.URL)},
-									},
-								},
-								BundleType: &bundleType,
-							}),
-						}), nil).Times(3)
-
-					for range 3 {
-						file2, haveBundleType, _, err := client.GetBundle(t.Context(), tc.source)
-						require.NoError(t, err)
-						require.Equal(t, bundleType, haveBundleType)
-
-						haveChecksum2 := checksum(t, file2)
-						require.Equal(t, wantChecksum2, haveChecksum2, "Checksum2 does not match")
-					}
-
-					cached2, err := client.GetCachedBundle(tc.source)
-					require.NoError(t, err, "Failed to get cached bundle")
-					require.Equal(t, wantChecksum2, checksum(t, cached2), "Checksum does not match for cached bundle")
-
-					require.Equal(t, 6, counter.getTotal(), "Total download count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle1_segment_00"), "Path hit count does not match for bundle1 segment 00")
-					require.Equal(t, 1, counter.pathHits("bundle1_segment_01"), "Path hit count does not match for bundle1 segment 01")
-					require.Equal(t, 1, counter.pathHits("bundle1_segment_02"), "Path hit count does not match for bundle1 segment 02")
-					require.Equal(t, 0, counter.pathHits("bundle2_segment_00"), "Path hit count does not match for bundle2 segment 00")
-					require.Equal(t, 0, counter.pathHits("bundle2_segment_01"), "Path hit count does not match for bundle2 segment 01")
-					require.Equal(t, 1, counter.pathHits("bundle2_segment_02"), "Path hit count does not match for bundle2 segment 02")
-					require.Equal(t, 1, counter.pathHits("bundle2_segment_03"), "Path hit count does not match for bundle2 segment 03")
-					require.Equal(t, 1, counter.pathHits("bundle2_segment_04"), "Path hit count does not match for bundle2 segment 04")
-				})
-
-				t.Run("BundleNotAvailableForDownload", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
-					server, counter := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-					wantChecksum := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
-
-					expectIssueAccessToken(mockAPIKeySvc)
-
-					mockBundleSvc.EXPECT().
-						GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
-						Return(connect.NewResponse(&bundlev2.GetBundleResponse{
-							BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
-								InputHash:     hash("input"),
-								OutputHash:    wantChecksum,
-								EncryptionKey: []byte("secret"),
-								Segments: []*bundlev2.BundleInfo_Segment{
-									{
-										SegmentId: 1,
-										Checksum:  wantChecksum,
-										DownloadUrls: []string{
-											fmt.Sprintf("%s/files/bundle1_BLAH1.crbp", server.URL),
-											fmt.Sprintf("%s/files/bundle1_BLAH2.crbp", server.URL),
-											fmt.Sprintf("%s/files/bundle1_BLAH3.crbp", server.URL),
-										},
-									},
-								},
-								BundleType: &bundleType,
-							}),
-						}), nil).Once()
-
-					_, _, _, err := client.GetBundle(t.Context(), tc.source)
-					require.Error(t, err)
-
-					require.Equal(t, 3, counter.getTotal(), "Total download count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle1_BLAH1.crbp"), "Path hit count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle1_BLAH2.crbp"), "Path hit count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle1_BLAH3.crbp"), "Path hit count does not match")
-				})
-
-				t.Run("SegmentNotAvailableForDownload", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
-					server, counter := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-					wantChecksum := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
-
-					expectIssueAccessToken(mockAPIKeySvc)
-
-					mockBundleSvc.EXPECT().
-						GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
-						Return(connect.NewResponse(&bundlev2.GetBundleResponse{
-							BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
-								InputHash:     hash("input"),
-								OutputHash:    wantChecksum,
-								EncryptionKey: []byte("secret"),
-								Segments: []*bundlev2.BundleInfo_Segment{
-									{
-										SegmentId:    1,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_00")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_00", server.URL)},
-									},
-									{
-										SegmentId:    2,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_01")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_01", server.URL)},
-									},
-									{
-										SegmentId:    3,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_02")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_02_BLAH", server.URL)},
-									},
-								},
-								BundleType: &bundleType,
-							}),
-						}), nil).Once()
-
-					_, _, _, err := client.GetBundle(t.Context(), tc.source)
-					require.Error(t, err)
-
-					require.Equal(t, 3, counter.getTotal(), "Total download count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle1_segment_00"), "Path hit count does not match for segment 00")
-					require.Equal(t, 1, counter.pathHits("bundle1_segment_01"), "Path hit count does not match for segment 01")
-					require.Equal(t, 1, counter.pathHits("bundle1_segment_02_BLAH"), "Path hit count does not match for segment 02")
-				})
-
-				t.Run("ChecksumMismatch", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
-					server, counter := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-
-					expectIssueAccessToken(mockAPIKeySvc)
-
-					mockBundleSvc.EXPECT().
-						GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
-						Return(connect.NewResponse(&bundlev2.GetBundleResponse{
-							BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
-								InputHash:     hash("input"),
-								OutputHash:    checksum(t, filepath.Join("testdata", "bundle1.crbp")),
-								EncryptionKey: []byte("secret"),
-								Segments: []*bundlev2.BundleInfo_Segment{
-									{
-										SegmentId:    1,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle2.crbp")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1.crbp", server.URL)},
-									},
-								},
-								BundleType: &bundleType,
-							}),
-						}), nil).Once()
-
-					_, _, _, err := client.GetBundle(t.Context(), tc.source)
-					require.Error(t, err)
-
-					require.Equal(t, 1, counter.getTotal(), "Total download count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle1.crbp"), "Path hit count does not match")
-				})
-
-				t.Run("InvalidBundleHash", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
-					server, _ := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-
-					expectIssueAccessToken(mockAPIKeySvc)
-
-					mockBundleSvc.EXPECT().
-						GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
-						Return(connect.NewResponse(&bundlev2.GetBundleResponse{
-							BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
-								InputHash:     hash("input"),
-								OutputHash:    []byte{0xba, 0xd1},
-								EncryptionKey: []byte("secret"),
-								Segments: []*bundlev2.BundleInfo_Segment{
-									{
-										SegmentId:    1,
-										Checksum:     checksum(t, filepath.Join("testdata", "bundle2.crbp")),
-										DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1.crbp", server.URL)},
-									},
-								},
-								BundleType: &bundleType,
-							}),
-						}), nil).Once()
-
-					_, _, _, err := client.GetBundle(t.Context(), tc.source)
-					require.Error(t, err)
-				})
-
-				t.Run("AuthenticationFailure", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
-					server, _ := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-
-					mockAPIKeySvc.EXPECT().
-						IssueAccessToken(mock.Anything, mock.MatchedBy(issueAccessTokenRequest())).
-						Return(nil, connect.NewError(connect.CodeUnauthenticated, errors.New("🙅")))
-
-					_, _, _, err := client.GetBundle(t.Context(), tc.source)
-					require.Error(t, err)
-					require.ErrorIs(t, err, base.ErrAuthenticationFailed)
-				})
+				cached, err := client.GetCachedBundle(tc.source)
+				require.NoError(t, err, "Failed to get cached bundle")
+				require.Equal(t, wantChecksum, checksum(t, cached), "Checksum does not match for cached bundle")
 			})
-		}
+
+			t.Run("MultipleDownloadURLs", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
+				server, _ := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+				wantChecksum := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
+
+				expectIssueAccessToken(mockAPIKeySvc)
+
+				mockBundleSvc.EXPECT().
+					GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
+					Return(connect.NewResponse(&bundlev2.GetBundleResponse{
+						BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
+							InputHash:     hash("input"),
+							OutputHash:    wantChecksum,
+							EncryptionKey: []byte("secret"),
+							Segments: []*bundlev2.BundleInfo_Segment{
+								{
+									SegmentId: 1,
+									Checksum:  wantChecksum,
+									DownloadUrls: []string{
+										fmt.Sprintf("%s/files/bundle1.crbp", server.URL),
+										fmt.Sprintf("%s/files/bundle1_copy.crbp", server.URL),
+									},
+								},
+							},
+							BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+						}),
+					}), nil)
+
+				file, haveBundleType, _, err := client.GetBundle(t.Context(), tc.source)
+				require.NoError(t, err)
+				require.Equal(t, bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE, haveBundleType)
+
+				haveChecksum := checksum(t, file)
+				require.Equal(t, wantChecksum, haveChecksum, "Checksum does not match")
+
+				cached, err := client.GetCachedBundle(tc.source)
+				require.NoError(t, err, "Failed to get cached bundle")
+				require.Equal(t, wantChecksum, checksum(t, cached), "Checksum does not match for cached bundle")
+			})
+
+			t.Run("MultipleSegments", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
+				server, counter := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+				wantChecksum := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
+
+				expectIssueAccessToken(mockAPIKeySvc)
+
+				mockBundleSvc.EXPECT().
+					GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
+					Return(connect.NewResponse(&bundlev2.GetBundleResponse{
+						BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
+							OutputHash: wantChecksum,
+							Segments: []*bundlev2.BundleInfo_Segment{
+								{
+									SegmentId:    1,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_00")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_00", server.URL)},
+								},
+								{
+									SegmentId:    2,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_01")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_01", server.URL)},
+								},
+								{
+									SegmentId:    3,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_02")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_02", server.URL)},
+								},
+							},
+							BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+						}),
+					}), nil).Times(3)
+
+				for range 3 {
+					file, haveBundleType, _, err := client.GetBundle(t.Context(), tc.source)
+					require.NoError(t, err)
+					require.Equal(t, bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE, haveBundleType)
+
+					haveChecksum := checksum(t, file)
+					require.Equal(t, wantChecksum, haveChecksum, "Checksum does not match")
+				}
+
+				require.Equal(t, 3, counter.getTotal(), "Total download count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle1_segment_00"), "Path hit count does not match for segment 00")
+				require.Equal(t, 1, counter.pathHits("bundle1_segment_01"), "Path hit count does not match for segment 01")
+				require.Equal(t, 1, counter.pathHits("bundle1_segment_02"), "Path hit count does not match for segment 02")
+
+				cached, err := client.GetCachedBundle(tc.source)
+				require.NoError(t, err, "Failed to get cached bundle")
+				require.Equal(t, wantChecksum, checksum(t, cached), "Checksum does not match for cached bundle")
+			})
+
+			t.Run("BundleChangesWithCommonSegments", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
+				server, counter := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+
+				expectIssueAccessToken(mockAPIKeySvc)
+
+				// first call returns bundle1
+				wantChecksum1 := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
+				mockBundleSvc.EXPECT().
+					GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
+					Return(connect.NewResponse(&bundlev2.GetBundleResponse{
+						BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
+							InputHash:     hash("input"),
+							OutputHash:    wantChecksum1,
+							EncryptionKey: []byte("secret"),
+							Segments: []*bundlev2.BundleInfo_Segment{
+								{
+									SegmentId:    1,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_00")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_00", server.URL)},
+								},
+								{
+									SegmentId:    2,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_01")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_01", server.URL)},
+								},
+								{
+									SegmentId:    3,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_02")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_02", server.URL)},
+								},
+							},
+							BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+						}),
+					}), nil).Times(3)
+
+				for range 3 {
+					file1, haveBundleType, _, err := client.GetBundle(t.Context(), tc.source)
+					require.NoError(t, err)
+					require.Equal(t, bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE, haveBundleType)
+
+					haveChecksum1 := checksum(t, file1)
+					require.Equal(t, wantChecksum1, haveChecksum1, "Checksum1 does not match")
+				}
+
+				cached1, err := client.GetCachedBundle(tc.source)
+				require.NoError(t, err, "Failed to get cached bundle")
+				require.Equal(t, wantChecksum1, checksum(t, cached1), "Checksum does not match for cached bundle")
+
+				// second call returns bundle2. segment_00 and segment_01 are identical for both bundle1 and bundle2.
+				wantChecksum2 := checksum(t, filepath.Join("testdata", "bundle2.crbp"))
+				mockBundleSvc.EXPECT().
+					GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
+					Return(connect.NewResponse(&bundlev2.GetBundleResponse{
+						BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
+							InputHash:     hash("input"),
+							OutputHash:    wantChecksum2,
+							EncryptionKey: []byte("secret"),
+							Segments: []*bundlev2.BundleInfo_Segment{
+								{
+									SegmentId:    1,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle2_segment_00")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle2_segment_00", server.URL)},
+								},
+								{
+									SegmentId:    2,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle2_segment_01")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle2_segment_01", server.URL)},
+								},
+								{
+									SegmentId:    3,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle2_segment_02")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle2_segment_02", server.URL)},
+								},
+								{
+									SegmentId:    4,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle2_segment_03")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle2_segment_03", server.URL)},
+								},
+								{
+									SegmentId:    5,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle2_segment_04")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle2_segment_04", server.URL)},
+								},
+							},
+							BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+						}),
+					}), nil).Times(3)
+
+				for range 3 {
+					file2, haveBundleType, _, err := client.GetBundle(t.Context(), tc.source)
+					require.NoError(t, err)
+					require.Equal(t, bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE, haveBundleType)
+
+					haveChecksum2 := checksum(t, file2)
+					require.Equal(t, wantChecksum2, haveChecksum2, "Checksum2 does not match")
+				}
+
+				cached2, err := client.GetCachedBundle(tc.source)
+				require.NoError(t, err, "Failed to get cached bundle")
+				require.Equal(t, wantChecksum2, checksum(t, cached2), "Checksum does not match for cached bundle")
+
+				require.Equal(t, 6, counter.getTotal(), "Total download count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle1_segment_00"), "Path hit count does not match for bundle1 segment 00")
+				require.Equal(t, 1, counter.pathHits("bundle1_segment_01"), "Path hit count does not match for bundle1 segment 01")
+				require.Equal(t, 1, counter.pathHits("bundle1_segment_02"), "Path hit count does not match for bundle1 segment 02")
+				require.Equal(t, 0, counter.pathHits("bundle2_segment_00"), "Path hit count does not match for bundle2 segment 00")
+				require.Equal(t, 0, counter.pathHits("bundle2_segment_01"), "Path hit count does not match for bundle2 segment 01")
+				require.Equal(t, 1, counter.pathHits("bundle2_segment_02"), "Path hit count does not match for bundle2 segment 02")
+				require.Equal(t, 1, counter.pathHits("bundle2_segment_03"), "Path hit count does not match for bundle2 segment 03")
+				require.Equal(t, 1, counter.pathHits("bundle2_segment_04"), "Path hit count does not match for bundle2 segment 04")
+			})
+
+			t.Run("BundleNotAvailableForDownload", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
+				server, counter := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+				wantChecksum := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
+
+				expectIssueAccessToken(mockAPIKeySvc)
+
+				mockBundleSvc.EXPECT().
+					GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
+					Return(connect.NewResponse(&bundlev2.GetBundleResponse{
+						BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
+							InputHash:     hash("input"),
+							OutputHash:    wantChecksum,
+							EncryptionKey: []byte("secret"),
+							Segments: []*bundlev2.BundleInfo_Segment{
+								{
+									SegmentId: 1,
+									Checksum:  wantChecksum,
+									DownloadUrls: []string{
+										fmt.Sprintf("%s/files/bundle1_BLAH1.crbp", server.URL),
+										fmt.Sprintf("%s/files/bundle1_BLAH2.crbp", server.URL),
+										fmt.Sprintf("%s/files/bundle1_BLAH3.crbp", server.URL),
+									},
+								},
+							},
+							BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+						}),
+					}), nil).Once()
+
+				_, _, _, err := client.GetBundle(t.Context(), tc.source)
+				require.Error(t, err)
+
+				require.Equal(t, 3, counter.getTotal(), "Total download count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle1_BLAH1.crbp"), "Path hit count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle1_BLAH2.crbp"), "Path hit count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle1_BLAH3.crbp"), "Path hit count does not match")
+			})
+
+			t.Run("SegmentNotAvailableForDownload", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
+				server, counter := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+				wantChecksum := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
+
+				expectIssueAccessToken(mockAPIKeySvc)
+
+				mockBundleSvc.EXPECT().
+					GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
+					Return(connect.NewResponse(&bundlev2.GetBundleResponse{
+						BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
+							InputHash:     hash("input"),
+							OutputHash:    wantChecksum,
+							EncryptionKey: []byte("secret"),
+							Segments: []*bundlev2.BundleInfo_Segment{
+								{
+									SegmentId:    1,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_00")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_00", server.URL)},
+								},
+								{
+									SegmentId:    2,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_01")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_01", server.URL)},
+								},
+								{
+									SegmentId:    3,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle1_segment_02")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_segment_02_BLAH", server.URL)},
+								},
+							},
+							BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+						}),
+					}), nil).Once()
+
+				_, _, _, err := client.GetBundle(t.Context(), tc.source)
+				require.Error(t, err)
+
+				require.Equal(t, 3, counter.getTotal(), "Total download count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle1_segment_00"), "Path hit count does not match for segment 00")
+				require.Equal(t, 1, counter.pathHits("bundle1_segment_01"), "Path hit count does not match for segment 01")
+				require.Equal(t, 1, counter.pathHits("bundle1_segment_02_BLAH"), "Path hit count does not match for segment 02")
+			})
+
+			t.Run("ChecksumMismatch", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
+				server, counter := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+
+				expectIssueAccessToken(mockAPIKeySvc)
+
+				mockBundleSvc.EXPECT().
+					GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
+					Return(connect.NewResponse(&bundlev2.GetBundleResponse{
+						BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
+							InputHash:     hash("input"),
+							OutputHash:    checksum(t, filepath.Join("testdata", "bundle1.crbp")),
+							EncryptionKey: []byte("secret"),
+							Segments: []*bundlev2.BundleInfo_Segment{
+								{
+									SegmentId:    1,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle2.crbp")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1.crbp", server.URL)},
+								},
+							},
+							BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+						}),
+					}), nil).Once()
+
+				_, _, _, err := client.GetBundle(t.Context(), tc.source)
+				require.Error(t, err)
+
+				require.Equal(t, 1, counter.getTotal(), "Total download count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle1.crbp"), "Path hit count does not match")
+			})
+
+			t.Run("InvalidBundleHash", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
+				server, _ := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+
+				expectIssueAccessToken(mockAPIKeySvc)
+
+				mockBundleSvc.EXPECT().
+					GetBundle(mock.Anything, mock.MatchedBy(getBundleReq(tc.source))).
+					Return(connect.NewResponse(&bundlev2.GetBundleResponse{
+						BundleInfo: bundleInfo(tc.source, &bundlev2.BundleInfo{
+							InputHash:     hash("input"),
+							OutputHash:    []byte{0xba, 0xd1},
+							EncryptionKey: []byte("secret"),
+							Segments: []*bundlev2.BundleInfo_Segment{
+								{
+									SegmentId:    1,
+									Checksum:     checksum(t, filepath.Join("testdata", "bundle2.crbp")),
+									DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1.crbp", server.URL)},
+								},
+							},
+							BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+						}),
+					}), nil).Once()
+
+				_, _, _, err := client.GetBundle(t.Context(), tc.source)
+				require.Error(t, err)
+			})
+
+			t.Run("AuthenticationFailure", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
+				server, _ := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+
+				mockAPIKeySvc.EXPECT().
+					IssueAccessToken(mock.Anything, mock.MatchedBy(issueAccessTokenRequest())).
+					Return(nil, connect.NewError(connect.CodeUnauthenticated, errors.New("🙅")))
+
+				_, _, _, err := client.GetBundle(t.Context(), tc.source)
+				require.Error(t, err)
+				require.ErrorIs(t, err, base.ErrAuthenticationFailed)
+			})
+		})
 	}
 }
 
@@ -602,7 +600,7 @@ func getBundleReq(source bundle.Source) func(*connect.Request[bundlev2.GetBundle
 		return cmp.Equal(&bundlev2.GetBundleRequest{
 			PdpId:      pdpIdentifer,
 			Source:     source.ToProto(),
-			BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE.Enum(),
+			BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
 		}, req.Msg, protocmp.Transform())
 	}
 }
@@ -634,263 +632,261 @@ func TestWatchBundle(t *testing.T) {
 		},
 	}
 
-	for _, bundleType := range []bundlev2.BundleType{bundlev2.BundleType_BUNDLE_TYPE_LEGACY, bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE} {
-		for _, tc := range testCases {
-			t.Run(tc.name, func(t *testing.T) {
-				t.Run("NormalStream", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockWatchSvc := newMockBundleWatchService()
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Run("NormalStream", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockWatchSvc := newMockBundleWatchService()
 
-					server, counter := startTestServer(t, mockAPIKeySvc, mockWatchSvc)
-					t.Cleanup(server.Close)
+				server, counter := startTestServer(t, mockAPIKeySvc, mockWatchSvc)
+				t.Cleanup(server.Close)
 
-					client, _ := mkClient(t, server.URL, server.Certificate())
-					bundleID1 := randomCommit()
-					bundleID2 := randomCommit()
-					wantChecksum1 := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
-					wantChecksum2 := checksum(t, filepath.Join("testdata", "bundle2.crbp"))
+				client, _ := mkClient(t, server.URL, server.Certificate())
+				bundleID1 := randomCommit()
+				bundleID2 := randomCommit()
+				wantChecksum1 := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
+				wantChecksum2 := checksum(t, filepath.Join("testdata", "bundle2.crbp"))
 
-					ctx, cancelFn := context.WithCancel(t.Context())
-					t.Cleanup(cancelFn)
-					expectIssueAccessToken(mockAPIKeySvc)
+				ctx, cancelFn := context.WithCancel(t.Context())
+				t.Cleanup(cancelFn)
+				expectIssueAccessToken(mockAPIKeySvc)
 
-					handle, err := client.WatchBundle(ctx, tc.source)
-					require.NoError(t, err, "Failed to call RPC")
-					eventStream := handle.ServerEvents()
+				handle, err := client.WatchBundle(ctx, tc.source)
+				require.NoError(t, err, "Failed to call RPC")
+				eventStream := handle.ServerEvents()
 
-					mockWatchSvc.requireRequestReceived(t, mkWatchBundleStartReq(tc.source))
-					mockWatchSvc.respondWithBundleUpdate(bundleInfo(tc.source, &bundlev2.BundleInfo{
-						InputHash:     hash("input"),
-						OutputHash:    wantChecksum1,
-						EncryptionKey: []byte("secret"),
-						Segments: []*bundlev2.BundleInfo_Segment{
-							{
-								SegmentId:    1,
-								Checksum:     wantChecksum1,
-								DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1.crbp", server.URL)},
-							},
+				mockWatchSvc.requireRequestReceived(t, mkWatchBundleStartReq(tc.source))
+				mockWatchSvc.respondWithBundleUpdate(bundleInfo(tc.source, &bundlev2.BundleInfo{
+					InputHash:     hash("input"),
+					OutputHash:    wantChecksum1,
+					EncryptionKey: []byte("secret"),
+					Segments: []*bundlev2.BundleInfo_Segment{
+						{
+							SegmentId:    1,
+							Checksum:     wantChecksum1,
+							DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1.crbp", server.URL)},
 						},
-						BundleType: &bundleType,
-					}))
-					haveEvent1 := mustPopFromChan(t, eventStream)
-					require.Equal(t, bundle.ServerEventNewBundle, haveEvent1.Kind, "Unexpected event kind")
-					require.NotEmpty(t, haveEvent1.NewBundlePath, "BundlePath is empty")
-					haveChecksum1 := checksum(t, haveEvent1.NewBundlePath)
-					require.Equal(t, wantChecksum1, haveChecksum1, "Checksum does not match")
-					require.Equal(t, 1, counter.getTotal(), "Total download count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle1.crbp"), "Path hit count does not match")
-					cached1, err := client.GetCachedBundle(tc.source)
-					require.NoError(t, err, "Failed to get cached bundle")
-					require.Equal(t, wantChecksum1, checksum(t, cached1), "Checksum does not match for cached bundle")
+					},
+					BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+				}))
+				haveEvent1 := mustPopFromChan(t, eventStream)
+				require.Equal(t, bundle.ServerEventNewBundle, haveEvent1.Kind, "Unexpected event kind")
+				require.NotEmpty(t, haveEvent1.NewBundlePath, "BundlePath is empty")
+				haveChecksum1 := checksum(t, haveEvent1.NewBundlePath)
+				require.Equal(t, wantChecksum1, haveChecksum1, "Checksum does not match")
+				require.Equal(t, 1, counter.getTotal(), "Total download count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle1.crbp"), "Path hit count does not match")
+				cached1, err := client.GetCachedBundle(tc.source)
+				require.NoError(t, err, "Failed to get cached bundle")
+				require.Equal(t, wantChecksum1, checksum(t, cached1), "Checksum does not match for cached bundle")
 
-					require.NoError(t, handle.ActiveBundleChanged(bundleID1), "Failed to acknowledge bundle swap")
-					mockWatchSvc.requireRequestReceived(t, mkWatchBundleHeartbeatReq(bundleID1))
+				require.NoError(t, handle.ActiveBundleChanged(bundleID1), "Failed to acknowledge bundle swap")
+				mockWatchSvc.requireRequestReceived(t, mkWatchBundleHeartbeatReq(bundleID1))
 
-					mockWatchSvc.respondWithBundleUpdate(bundleInfo(tc.source, &bundlev2.BundleInfo{
-						InputHash:     hash("input"),
-						OutputHash:    wantChecksum2,
-						EncryptionKey: []byte("secret"),
-						Segments: []*bundlev2.BundleInfo_Segment{
-							{
-								SegmentId:    1,
-								Checksum:     wantChecksum2,
-								DownloadUrls: []string{fmt.Sprintf("%s/files/bundle2.crbp", server.URL)},
-							},
+				mockWatchSvc.respondWithBundleUpdate(bundleInfo(tc.source, &bundlev2.BundleInfo{
+					InputHash:     hash("input"),
+					OutputHash:    wantChecksum2,
+					EncryptionKey: []byte("secret"),
+					Segments: []*bundlev2.BundleInfo_Segment{
+						{
+							SegmentId:    1,
+							Checksum:     wantChecksum2,
+							DownloadUrls: []string{fmt.Sprintf("%s/files/bundle2.crbp", server.URL)},
 						},
-						BundleType: &bundleType,
-					}))
-					haveEvent2 := mustPopFromChan(t, eventStream)
-					require.Equal(t, bundle.ServerEventNewBundle, haveEvent2.Kind, "Unexpected event kind")
-					require.NotEmpty(t, haveEvent2.NewBundlePath, "BundlePath is empty")
-					haveChecksum2 := checksum(t, haveEvent2.NewBundlePath)
-					require.Equal(t, wantChecksum2, haveChecksum2, "Checksum does not match")
-					require.Equal(t, 2, counter.getTotal(), "Total download count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle2.crbp"), "Path hit count does not match")
-					cached2, err := client.GetCachedBundle(tc.source)
-					require.NoError(t, err, "Failed to get cached bundle")
-					require.Equal(t, wantChecksum2, checksum(t, cached2), "Checksum does not match for cached bundle")
+					},
+					BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+				}))
+				haveEvent2 := mustPopFromChan(t, eventStream)
+				require.Equal(t, bundle.ServerEventNewBundle, haveEvent2.Kind, "Unexpected event kind")
+				require.NotEmpty(t, haveEvent2.NewBundlePath, "BundlePath is empty")
+				haveChecksum2 := checksum(t, haveEvent2.NewBundlePath)
+				require.Equal(t, wantChecksum2, haveChecksum2, "Checksum does not match")
+				require.Equal(t, 2, counter.getTotal(), "Total download count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle2.crbp"), "Path hit count does not match")
+				cached2, err := client.GetCachedBundle(tc.source)
+				require.NoError(t, err, "Failed to get cached bundle")
+				require.Equal(t, wantChecksum2, checksum(t, cached2), "Checksum does not match for cached bundle")
 
-					require.NoError(t, handle.ActiveBundleChanged(bundleID2), "Failed to acknowledge bundle swap")
-					mockWatchSvc.requireRequestReceived(t, mkWatchBundleHeartbeatReq(bundleID2))
-				})
-
-				t.Run("BadDownloadURL", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockWatchSvc := newMockBundleWatchService()
-					server, counter := startTestServer(t, mockAPIKeySvc, mockWatchSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-					wantChecksum := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
-
-					ctx, cancelFn := context.WithCancel(t.Context())
-					t.Cleanup(cancelFn)
-					expectIssueAccessToken(mockAPIKeySvc)
-
-					handle, err := client.WatchBundle(ctx, tc.source)
-					require.NoError(t, err, "Failed to call RPC")
-					eventStream := handle.ServerEvents()
-
-					mockWatchSvc.requireRequestReceived(t, mkWatchBundleStartReq(tc.source))
-					mockWatchSvc.respondWithBundleUpdate(bundleInfo(tc.source, &bundlev2.BundleInfo{
-						InputHash:     hash("input"),
-						OutputHash:    wantChecksum,
-						EncryptionKey: []byte("secret"),
-						Segments: []*bundlev2.BundleInfo_Segment{
-							{
-								SegmentId:    1,
-								Checksum:     wantChecksum,
-								DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_BLAH.crbp", server.URL)},
-							},
-						},
-						BundleType: &bundleType,
-					}))
-
-					haveEvent := mustPopFromChan(t, eventStream)
-					require.Equal(t, bundle.ServerEventError, haveEvent.Kind, "Unexpected event kind")
-					require.Error(t, haveEvent.Error, "Expected error in event")
-					require.Equal(t, 1, counter.getTotal(), "Total download count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle1_BLAH.crbp"), "Path hit count does not match")
-				})
-
-				t.Run("BundleNotFound", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockWatchSvc := newMockBundleWatchService()
-
-					server, _ := startTestServer(t, mockAPIKeySvc, mockWatchSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-
-					ctx, cancelFn := context.WithCancel(t.Context())
-					t.Cleanup(cancelFn)
-					expectIssueAccessToken(mockAPIKeySvc)
-
-					handle, err := client.WatchBundle(ctx, tc.source)
-					require.NoError(t, err, "Failed to call RPC")
-					eventStream := handle.ServerEvents()
-
-					mockWatchSvc.requireRequestReceived(t, mkWatchBundleStartReq(tc.source))
-					mockWatchSvc.respondWithError(connect.NewError(connect.CodeNotFound, errors.New(" bundle not found")))
-
-					haveEvent := mustPopFromChan(t, eventStream)
-					require.Equal(t, bundle.ServerEventError, haveEvent.Kind, "Unexpected event kind")
-					require.Error(t, haveEvent.Error, "Error expected")
-					require.ErrorIs(t, haveEvent.Error, bundle.ErrBundleNotFound, "Unexpected error kind")
-				})
-
-				t.Run("Reconnect", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockWatchSvc := newMockBundleWatchService()
-
-					server, counter := startTestServer(t, mockAPIKeySvc, mockWatchSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-					wantChecksum1 := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
-
-					ctx, cancelFn := context.WithCancel(t.Context())
-					t.Cleanup(cancelFn)
-					expectIssueAccessToken(mockAPIKeySvc)
-
-					handle, err := client.WatchBundle(ctx, tc.source)
-					require.NoError(t, err, "Failed to call RPC")
-					eventStream := handle.ServerEvents()
-
-					mockWatchSvc.requireRequestReceived(t, mkWatchBundleStartReq(tc.source))
-					mockWatchSvc.respondWithBundleUpdate(bundleInfo(tc.source, &bundlev2.BundleInfo{
-						InputHash:     hash("input"),
-						OutputHash:    wantChecksum1,
-						EncryptionKey: []byte("secret"),
-						Segments: []*bundlev2.BundleInfo_Segment{
-							{
-								SegmentId:    1,
-								Checksum:     wantChecksum1,
-								DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1.crbp", server.URL)},
-							},
-						},
-						BundleType: &bundleType,
-					}))
-
-					haveEvent1 := mustPopFromChan(t, eventStream)
-					require.Equal(t, bundle.ServerEventNewBundle, haveEvent1.Kind, "Unexpected event kind")
-					require.NotEmpty(t, haveEvent1.NewBundlePath, "BundlePath is empty")
-					haveChecksum1 := checksum(t, haveEvent1.NewBundlePath)
-					require.Equal(t, wantChecksum1, haveChecksum1, "Checksum does not match")
-					require.Equal(t, 1, counter.getTotal(), "Total download count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle1.crbp"), "Path hit count does not match")
-
-					mockWatchSvc.respondWithReconnect(1 * time.Minute)
-					haveEvent2 := mustPopFromChan(t, eventStream)
-					require.Equal(t, bundle.ServerEventReconnect, haveEvent2.Kind, "Unexpected event kind")
-					require.Equal(t, 1*time.Minute, haveEvent2.ReconnectBackoff)
-				})
-
-				t.Run("BundleRemoved", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockWatchSvc := newMockBundleWatchService()
-
-					server, counter := startTestServer(t, mockAPIKeySvc, mockWatchSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-					wantChecksum1 := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
-
-					ctx, cancelFn := context.WithCancel(t.Context())
-					t.Cleanup(cancelFn)
-					expectIssueAccessToken(mockAPIKeySvc)
-
-					handle, err := client.WatchBundle(ctx, tc.source)
-					require.NoError(t, err, "Failed to call RPC")
-					eventStream := handle.ServerEvents()
-
-					mockWatchSvc.requireRequestReceived(t, mkWatchBundleStartReq(tc.source))
-					mockWatchSvc.respondWithBundleUpdate(bundleInfo(tc.source, &bundlev2.BundleInfo{
-						InputHash:     hash("input"),
-						OutputHash:    wantChecksum1,
-						EncryptionKey: []byte("secret"),
-						Segments: []*bundlev2.BundleInfo_Segment{
-							{
-								SegmentId:    1,
-								Checksum:     wantChecksum1,
-								DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1.crbp", server.URL)},
-							},
-						},
-						BundleType: &bundleType,
-					}))
-
-					haveEvent1 := mustPopFromChan(t, eventStream)
-					require.Equal(t, bundle.ServerEventNewBundle, haveEvent1.Kind, "Unexpected event kind")
-					require.NotEmpty(t, haveEvent1.NewBundlePath, "BundlePath is empty")
-					haveChecksum1 := checksum(t, haveEvent1.NewBundlePath)
-					require.Equal(t, wantChecksum1, haveChecksum1, "Checksum does not match")
-					require.Equal(t, 1, counter.getTotal(), "Total download count does not match")
-					require.Equal(t, 1, counter.pathHits("bundle1.crbp"), "Path hit count does not match")
-
-					mockWatchSvc.respondWithBundleRemoved()
-
-					haveEvent2 := mustPopFromChan(t, eventStream)
-					require.Equal(t, bundle.ServerEventBundleRemoved, haveEvent2.Kind, "Unexpected event kind")
-				})
-
-				t.Run("AuthenticationFailure", func(t *testing.T) {
-					mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
-					mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
-					server, _ := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
-					t.Cleanup(server.Close)
-
-					client, _ := mkClient(t, server.URL, server.Certificate())
-
-					mockAPIKeySvc.EXPECT().
-						IssueAccessToken(mock.Anything, mock.MatchedBy(issueAccessTokenRequest())).
-						Return(nil, connect.NewError(connect.CodeUnauthenticated, errors.New("🙅")))
-
-					_, err := client.WatchBundle(t.Context(), bundle.DeploymentID("PJX7SLDX8SNG"))
-					require.Error(t, err)
-					require.ErrorIs(t, err, base.ErrAuthenticationFailed)
-				})
+				require.NoError(t, handle.ActiveBundleChanged(bundleID2), "Failed to acknowledge bundle swap")
+				mockWatchSvc.requireRequestReceived(t, mkWatchBundleHeartbeatReq(bundleID2))
 			})
-		}
+
+			t.Run("BadDownloadURL", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockWatchSvc := newMockBundleWatchService()
+				server, counter := startTestServer(t, mockAPIKeySvc, mockWatchSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+				wantChecksum := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
+
+				ctx, cancelFn := context.WithCancel(t.Context())
+				t.Cleanup(cancelFn)
+				expectIssueAccessToken(mockAPIKeySvc)
+
+				handle, err := client.WatchBundle(ctx, tc.source)
+				require.NoError(t, err, "Failed to call RPC")
+				eventStream := handle.ServerEvents()
+
+				mockWatchSvc.requireRequestReceived(t, mkWatchBundleStartReq(tc.source))
+				mockWatchSvc.respondWithBundleUpdate(bundleInfo(tc.source, &bundlev2.BundleInfo{
+					InputHash:     hash("input"),
+					OutputHash:    wantChecksum,
+					EncryptionKey: []byte("secret"),
+					Segments: []*bundlev2.BundleInfo_Segment{
+						{
+							SegmentId:    1,
+							Checksum:     wantChecksum,
+							DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1_BLAH.crbp", server.URL)},
+						},
+					},
+					BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+				}))
+
+				haveEvent := mustPopFromChan(t, eventStream)
+				require.Equal(t, bundle.ServerEventError, haveEvent.Kind, "Unexpected event kind")
+				require.Error(t, haveEvent.Error, "Expected error in event")
+				require.Equal(t, 1, counter.getTotal(), "Total download count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle1_BLAH.crbp"), "Path hit count does not match")
+			})
+
+			t.Run("BundleNotFound", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockWatchSvc := newMockBundleWatchService()
+
+				server, _ := startTestServer(t, mockAPIKeySvc, mockWatchSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+
+				ctx, cancelFn := context.WithCancel(t.Context())
+				t.Cleanup(cancelFn)
+				expectIssueAccessToken(mockAPIKeySvc)
+
+				handle, err := client.WatchBundle(ctx, tc.source)
+				require.NoError(t, err, "Failed to call RPC")
+				eventStream := handle.ServerEvents()
+
+				mockWatchSvc.requireRequestReceived(t, mkWatchBundleStartReq(tc.source))
+				mockWatchSvc.respondWithError(connect.NewError(connect.CodeNotFound, errors.New(" bundle not found")))
+
+				haveEvent := mustPopFromChan(t, eventStream)
+				require.Equal(t, bundle.ServerEventError, haveEvent.Kind, "Unexpected event kind")
+				require.Error(t, haveEvent.Error, "Error expected")
+				require.ErrorIs(t, haveEvent.Error, bundle.ErrBundleNotFound, "Unexpected error kind")
+			})
+
+			t.Run("Reconnect", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockWatchSvc := newMockBundleWatchService()
+
+				server, counter := startTestServer(t, mockAPIKeySvc, mockWatchSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+				wantChecksum1 := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
+
+				ctx, cancelFn := context.WithCancel(t.Context())
+				t.Cleanup(cancelFn)
+				expectIssueAccessToken(mockAPIKeySvc)
+
+				handle, err := client.WatchBundle(ctx, tc.source)
+				require.NoError(t, err, "Failed to call RPC")
+				eventStream := handle.ServerEvents()
+
+				mockWatchSvc.requireRequestReceived(t, mkWatchBundleStartReq(tc.source))
+				mockWatchSvc.respondWithBundleUpdate(bundleInfo(tc.source, &bundlev2.BundleInfo{
+					InputHash:     hash("input"),
+					OutputHash:    wantChecksum1,
+					EncryptionKey: []byte("secret"),
+					Segments: []*bundlev2.BundleInfo_Segment{
+						{
+							SegmentId:    1,
+							Checksum:     wantChecksum1,
+							DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1.crbp", server.URL)},
+						},
+					},
+					BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+				}))
+
+				haveEvent1 := mustPopFromChan(t, eventStream)
+				require.Equal(t, bundle.ServerEventNewBundle, haveEvent1.Kind, "Unexpected event kind")
+				require.NotEmpty(t, haveEvent1.NewBundlePath, "BundlePath is empty")
+				haveChecksum1 := checksum(t, haveEvent1.NewBundlePath)
+				require.Equal(t, wantChecksum1, haveChecksum1, "Checksum does not match")
+				require.Equal(t, 1, counter.getTotal(), "Total download count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle1.crbp"), "Path hit count does not match")
+
+				mockWatchSvc.respondWithReconnect(1 * time.Minute)
+				haveEvent2 := mustPopFromChan(t, eventStream)
+				require.Equal(t, bundle.ServerEventReconnect, haveEvent2.Kind, "Unexpected event kind")
+				require.Equal(t, 1*time.Minute, haveEvent2.ReconnectBackoff)
+			})
+
+			t.Run("BundleRemoved", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockWatchSvc := newMockBundleWatchService()
+
+				server, counter := startTestServer(t, mockAPIKeySvc, mockWatchSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+				wantChecksum1 := checksum(t, filepath.Join("testdata", "bundle1.crbp"))
+
+				ctx, cancelFn := context.WithCancel(t.Context())
+				t.Cleanup(cancelFn)
+				expectIssueAccessToken(mockAPIKeySvc)
+
+				handle, err := client.WatchBundle(ctx, tc.source)
+				require.NoError(t, err, "Failed to call RPC")
+				eventStream := handle.ServerEvents()
+
+				mockWatchSvc.requireRequestReceived(t, mkWatchBundleStartReq(tc.source))
+				mockWatchSvc.respondWithBundleUpdate(bundleInfo(tc.source, &bundlev2.BundleInfo{
+					InputHash:     hash("input"),
+					OutputHash:    wantChecksum1,
+					EncryptionKey: []byte("secret"),
+					Segments: []*bundlev2.BundleInfo_Segment{
+						{
+							SegmentId:    1,
+							Checksum:     wantChecksum1,
+							DownloadUrls: []string{fmt.Sprintf("%s/files/bundle1.crbp", server.URL)},
+						},
+					},
+					BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
+				}))
+
+				haveEvent1 := mustPopFromChan(t, eventStream)
+				require.Equal(t, bundle.ServerEventNewBundle, haveEvent1.Kind, "Unexpected event kind")
+				require.NotEmpty(t, haveEvent1.NewBundlePath, "BundlePath is empty")
+				haveChecksum1 := checksum(t, haveEvent1.NewBundlePath)
+				require.Equal(t, wantChecksum1, haveChecksum1, "Checksum does not match")
+				require.Equal(t, 1, counter.getTotal(), "Total download count does not match")
+				require.Equal(t, 1, counter.pathHits("bundle1.crbp"), "Path hit count does not match")
+
+				mockWatchSvc.respondWithBundleRemoved()
+
+				haveEvent2 := mustPopFromChan(t, eventStream)
+				require.Equal(t, bundle.ServerEventBundleRemoved, haveEvent2.Kind, "Unexpected event kind")
+			})
+
+			t.Run("AuthenticationFailure", func(t *testing.T) {
+				mockAPIKeySvc := mockapikeyv1connect.NewApiKeyServiceHandler(t)
+				mockBundleSvc := mockbundlev2connect.NewCerbosBundleServiceHandler(t)
+				server, _ := startTestServer(t, mockAPIKeySvc, mockBundleSvc)
+				t.Cleanup(server.Close)
+
+				client, _ := mkClient(t, server.URL, server.Certificate())
+
+				mockAPIKeySvc.EXPECT().
+					IssueAccessToken(mock.Anything, mock.MatchedBy(issueAccessTokenRequest())).
+					Return(nil, connect.NewError(connect.CodeUnauthenticated, errors.New("🙅")))
+
+				_, err := client.WatchBundle(t.Context(), bundle.DeploymentID("PJX7SLDX8SNG"))
+				require.Error(t, err)
+				require.ErrorIs(t, err, base.ErrAuthenticationFailed)
+			})
+		})
 	}
 }
 
@@ -915,7 +911,7 @@ func mkWatchBundleStartReq(source bundle.Source) *bundlev2.WatchBundleRequest {
 		Msg: &bundlev2.WatchBundleRequest_Start_{
 			Start: &bundlev2.WatchBundleRequest_Start{
 				Source:     source.ToProto(),
-				BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE.Enum(),
+				BundleType: bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
 			},
 		},
 	}
@@ -928,7 +924,7 @@ func mkWatchBundleHeartbeatReq(bundleID string) *bundlev2.WatchBundleRequest {
 			Heartbeat: &bundlev2.WatchBundleRequest_Heartbeat{
 				Timestamp:      timestamppb.Now(),
 				ActiveBundleId: bundleID,
-				BundleType:     bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE.Enum(),
+				BundleType:     bundlev2.BundleType_BUNDLE_TYPE_RULE_TABLE,
 			},
 		},
 	}

@@ -178,8 +178,8 @@ func (m *BundleInfo) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if m.BundleType != nil {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(*m.BundleType))
+	if m.BundleType != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.BundleType))
 		i--
 		dAtA[i] = 0x30
 	}
@@ -384,8 +384,8 @@ func (m *GetBundleRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if m.BundleType != nil {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(*m.BundleType))
+	if m.BundleType != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.BundleType))
 		i--
 		dAtA[i] = 0x18
 	}
@@ -497,8 +497,8 @@ func (m *WatchBundleRequest_Start) MarshalToSizedBufferVT(dAtA []byte) (int, err
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if m.BundleType != nil {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(*m.BundleType))
+	if m.BundleType != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.BundleType))
 		i--
 		dAtA[i] = 0x10
 	}
@@ -545,8 +545,8 @@ func (m *WatchBundleRequest_Heartbeat) MarshalToSizedBufferVT(dAtA []byte) (int,
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if m.BundleType != nil {
-		i = protohelpers.EncodeVarint(dAtA, i, uint64(*m.BundleType))
+	if m.BundleType != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.BundleType))
 		i--
 		dAtA[i] = 0x18
 	}
@@ -958,8 +958,8 @@ func (m *BundleInfo) SizeVT() (n int) {
 			n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 		}
 	}
-	if m.BundleType != nil {
-		n += 1 + protohelpers.SizeOfVarint(uint64(*m.BundleType))
+	if m.BundleType != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.BundleType))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -1035,8 +1035,8 @@ func (m *GetBundleRequest) SizeVT() (n int) {
 		l = m.Source.SizeVT()
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
-	if m.BundleType != nil {
-		n += 1 + protohelpers.SizeOfVarint(uint64(*m.BundleType))
+	if m.BundleType != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.BundleType))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -1066,8 +1066,8 @@ func (m *WatchBundleRequest_Start) SizeVT() (n int) {
 		l = m.Source.SizeVT()
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
-	if m.BundleType != nil {
-		n += 1 + protohelpers.SizeOfVarint(uint64(*m.BundleType))
+	if m.BundleType != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.BundleType))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -1087,8 +1087,8 @@ func (m *WatchBundleRequest_Heartbeat) SizeVT() (n int) {
 	if l > 0 {
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
-	if m.BundleType != nil {
-		n += 1 + protohelpers.SizeOfVarint(uint64(*m.BundleType))
+	if m.BundleType != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.BundleType))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -1684,7 +1684,7 @@ func (m *BundleInfo) UnmarshalVT(dAtA []byte) error {
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field BundleType", wireType)
 			}
-			var v BundleType
+			m.BundleType = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return protohelpers.ErrIntOverflow
@@ -1694,12 +1694,11 @@ func (m *BundleInfo) UnmarshalVT(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				v |= BundleType(b&0x7F) << shift
+				m.BundleType |= BundleType(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
-			m.BundleType = &v
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])
@@ -2228,7 +2227,7 @@ func (m *GetBundleRequest) UnmarshalVT(dAtA []byte) error {
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field BundleType", wireType)
 			}
-			var v BundleType
+			m.BundleType = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return protohelpers.ErrIntOverflow
@@ -2238,12 +2237,11 @@ func (m *GetBundleRequest) UnmarshalVT(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				v |= BundleType(b&0x7F) << shift
+				m.BundleType |= BundleType(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
-			m.BundleType = &v
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])
@@ -2422,7 +2420,7 @@ func (m *WatchBundleRequest_Start) UnmarshalVT(dAtA []byte) error {
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field BundleType", wireType)
 			}
-			var v BundleType
+			m.BundleType = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return protohelpers.ErrIntOverflow
@@ -2432,12 +2430,11 @@ func (m *WatchBundleRequest_Start) UnmarshalVT(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				v |= BundleType(b&0x7F) << shift
+				m.BundleType |= BundleType(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
-			m.BundleType = &v
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])
@@ -2561,7 +2558,7 @@ func (m *WatchBundleRequest_Heartbeat) UnmarshalVT(dAtA []byte) error {
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field BundleType", wireType)
 			}
-			var v BundleType
+			m.BundleType = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return protohelpers.ErrIntOverflow
@@ -2571,12 +2568,11 @@ func (m *WatchBundleRequest_Heartbeat) UnmarshalVT(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				v |= BundleType(b&0x7F) << shift
+				m.BundleType |= BundleType(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
-			m.BundleType = &v
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])
