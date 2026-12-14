@@ -4,8 +4,8 @@ github.com/bitfield/gotestdox v0.2.2 h1:x6RcPAbBbErKLnapz1QeAlf3ospg8efBsedU93CD
 github.com/bitfield/gotestdox v0.2.2/go.mod h1:D+gwtS0urjBrzguAkTM2wodsTQYFHdpx8eqRJ3N+9pY=
 github.com/brunoga/deep v1.3.1 h1:bSrL6FhAZa6JlVv4vsi7Hg8SLwroDb1kgDERRVipBCo=
 github.com/brunoga/deep v1.3.1/go.mod h1:GDV6dnXqn80ezsLSZ5Wlv1PdKAWAO4L5PnKYtv2dgaI=
-github.com/cerbos/actions v0.0.0-20261130140426-c44e96f2fc96 h1:XFVCetzZl1WX3MDr5YDTC69vACDM70LswvPY9nnRVvg=
-github.com/cerbos/actions v0.0.0-20261130140426-c44e96f2fc96/go.mod h1:QH2nzt1TwDWhJXUKMp4WmHA+Te78OnU+dq7av3Yzvd8=
+github.com/cerbos/actions v0.0.0-20261207064643-a26c3ce73160 h1:o0spbRSEdPT1iysa0CctiiRZNoTrwk+WUxGsu3abrg0=
+github.com/cerbos/actions v0.0.0-20261207064643-a26c3ce73160/go.mod h1:QH2nzt1TwDWhJXUKMp4WmHA+Te78OnU+dq7av3Yzvd8=
 github.com/cerbos/protoc-gen-go-hashpb v0.5.1 h1:lCdBJcXvs3lgL3KxYxu71BYn0jImPq0mKCsquv90cOM=
 github.com/cerbos/protoc-gen-go-hashpb v0.5.1/go.mod h1:JPxkZwfqZqzDzJXXxFP+wb/1WD/5A5DBCA0/pAiTTqQ=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=

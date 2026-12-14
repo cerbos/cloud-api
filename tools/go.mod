@@ -4,7 +4,7 @@ go 1.26.7
 
 require (
 	connectrpc.com/connect v1.21.1
-	github.com/cerbos/actions v0.0.0-20261130140426-c44e96f2fc96
+	github.com/cerbos/actions v0.0.0-20261207064643-a26c3ce73160
 	github.com/cerbos/protoc-gen-go-hashpb v0.5.1
 	github.com/planetscale/vtprotobuf v0.6.1-0.20250313105119-ba97887b0a25
 	github.com/vektra/mockery/v3 v3.9.2
