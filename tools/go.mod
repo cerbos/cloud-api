@@ -1,6 +1,6 @@
 module github.com/cerbos/cloud-api/tools
 
-go 1.27
+go 1.26.12
 
 require (
 	connectrpc.com/connect v1.21.1
